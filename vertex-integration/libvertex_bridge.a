@@ -1,0 +1,54 @@
+use chrono::Utc;
+use rand::Rng;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwarmEvent {
+    pub node_id: String,
+    pub role: String,
+    pub event_type: String,
+    pub x: f32,
+    pub y: f32,
+    pub battery: f32,
+    pub ts: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConsensusState {
+    pub mission_id: String,
+    pub votes_required: usize,
+    pub votes_received: usize,
+    pub accepted: bool,
+}
+
+pub fn build_event(node_id: &str, role: &str, event_type: &str, x: f32, y: f32, battery: f32) -> SwarmEvent {
+    SwarmEvent {
+        node_id: node_id.to_string(),
+        role: role.to_string(),
+        event_type: event_type.to_string(),
+        x,
+        y,
+        battery,
+        ts: Utc::now().timestamp_millis(),
+    }
+}
+
+pub fn consensus(votes_received: usize, swarm_size: usize) -> ConsensusState {
+    let votes_required = ((swarm_size as f32) * 0.67).ceil() as usize;
+    ConsensusState {
+        mission_id: format!("mission-{}", Utc::now().timestamp()),
+        votes_required,
+        votes_received,
+        accepted: votes_received >= votes_required,
+    }
+}
+
+pub fn sample_events() -> Vec<SwarmEvent> {
+    let mut rng = rand::thread_rng();
+    vec![
+        build_event("wearable-01", "wearable", "CRITICAL_ALERT", -1.2, 3.4, 3.9),
+        build_event("rover-01", "rover", "TASK_ACCEPTED", -1.2, 3.4, 3.8),
+        build_event("drone-01", "drone", "DRONE_RELAY_ACTIVE", -0.8, 2.1, 3.7),
+        build_event("rover-02", "rover", "PATH_BLOCKED", rng.gen_range(-2.0..2.0), rng.gen_range(-2.0..2.0), 3.8),
+    ]
+}
